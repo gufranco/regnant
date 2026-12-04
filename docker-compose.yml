@@ -194,7 +194,7 @@ services:
       - SETGID
 
   otel-collector:
-    image: otel/opentelemetry-collector-contrib:0.165.0
+    image: otel/opentelemetry-collector-contrib:0.166.0
     container_name: regnant-otel-collector
     <<: [*common-restart, *common-security, *common-logging]
     command: ["--config=/etc/otel-collector.yaml"]
