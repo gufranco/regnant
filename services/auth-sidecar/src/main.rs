@@ -18,10 +18,11 @@ use tracing::{error, info, warn};
 use tracing_subscriber::EnvFilter;
 
 use envoy_types::ext_authz::v3::pb::{
-    self as authpb, Authorization, AuthorizationServer, CheckRequest, CheckResponse,
-    DeniedHttpResponse, HeaderValue, HeaderValueOption, HttpStatus, OkHttpResponse,
+    Authorization, AuthorizationServer, CheckRequest, CheckResponse, HttpStatusCode,
 };
-use envoy_types::pb::google::rpc::Status as RpcStatus;
+use envoy_types::ext_authz::v3::{
+    CheckResponseExt, DeniedHttpResponseBuilder, OkHttpResponseBuilder,
+};
 
 #[derive(Debug, Clone, Deserialize)]
 struct Jwks {
@@ -181,63 +182,32 @@ impl Authorization for AuthService {
 }
 
 fn allow(claims: &Claims) -> Response<CheckResponse> {
-    let roles = claims.realm_access.roles.join(",");
-    let response = CheckResponse {
-        status: Some(RpcStatus {
-            code: 0,
-            message: String::new(),
-            details: vec![],
-        }),
-        http_response: Some(authpb::HttpResponse::OkResponse(OkHttpResponse {
-            headers: vec![
-                HeaderValueOption {
-                    header: Some(HeaderValue {
-                        key: "x-regnant-roles".into(),
-                        value: roles,
-                        ..Default::default()
-                    }),
-                    ..Default::default()
-                },
-                HeaderValueOption {
-                    header: Some(HeaderValue {
-                        key: "x-regnant-subject".into(),
-                        value: claims.sub.clone(),
-                        ..Default::default()
-                    }),
-                    ..Default::default()
-                },
-                HeaderValueOption {
-                    header: Some(HeaderValue {
-                        key: "x-regnant-user".into(),
-                        value: claims.preferred_username.clone(),
-                        ..Default::default()
-                    }),
-                    ..Default::default()
-                },
-            ],
-            ..Default::default()
-        })),
-        ..Default::default()
-    };
+    let mut ok = OkHttpResponseBuilder::new();
+    ok.add_header(
+        "x-regnant-roles",
+        claims.realm_access.roles.join(","),
+        None,
+        false,
+    )
+    .add_header("x-regnant-subject", claims.sub.clone(), None, false)
+    .add_header(
+        "x-regnant-user",
+        claims.preferred_username.clone(),
+        None,
+        false,
+    );
+    let mut response = CheckResponse::with_status(Status::ok(""));
+    response.set_http_response(ok);
     Response::new(response)
 }
 
 fn deny(reason: &str) -> Response<CheckResponse> {
-    let response = CheckResponse {
-        status: Some(RpcStatus {
-            code: 7,
-            message: reason.to_string(),
-            details: vec![],
-        }),
-        http_response: Some(authpb::HttpResponse::DeniedResponse(DeniedHttpResponse {
-            status: Some(HttpStatus {
-                code: 401,
-            }),
-            headers: vec![],
-            body: reason.to_string(),
-        })),
-        ..Default::default()
-    };
+    let mut denied = DeniedHttpResponseBuilder::new();
+    denied
+        .set_http_status(HttpStatusCode::Unauthorized)
+        .set_body(reason);
+    let mut response = CheckResponse::with_status(Status::permission_denied(reason));
+    response.set_http_response(denied);
     Response::new(response)
 }
 
