@@ -139,7 +139,11 @@ impl AuthService {
         let alg = header.alg;
         let keys = self.jwks().await?;
         let key = keys.get(&kid).ok_or_else(|| anyhow!("unknown kid {kid}"))?;
-        let mut validation = Validation::new(if alg == Algorithm::HS256 { Algorithm::RS256 } else { alg });
+        let mut validation = Validation::new(if alg == Algorithm::HS256 {
+            Algorithm::RS256
+        } else {
+            alg
+        });
         validation.set_issuer(std::slice::from_ref(&self.issuer));
         validation.validate_aud = false;
         validation.leeway = 30;
@@ -158,15 +162,25 @@ impl Authorization for AuthService {
             .into_inner()
             .attributes
             .ok_or_else(|| Status::invalid_argument("missing attributes"))?;
-        let request_attrs = attrs.request.ok_or_else(|| Status::invalid_argument("no request"))?;
-        let http = request_attrs.http.ok_or_else(|| Status::invalid_argument("no http"))?;
+        let request_attrs = attrs
+            .request
+            .ok_or_else(|| Status::invalid_argument("no request"))?;
+        let http = request_attrs
+            .http
+            .ok_or_else(|| Status::invalid_argument("no http"))?;
         let headers = http.headers;
 
-        let auth = match headers.get("authorization").or_else(|| headers.get("Authorization")) {
+        let auth = match headers
+            .get("authorization")
+            .or_else(|| headers.get("Authorization"))
+        {
             Some(value) => value.clone(),
             None => return Ok(deny("missing Authorization header")),
         };
-        let token = match auth.strip_prefix("Bearer ").or_else(|| auth.strip_prefix("bearer ")) {
+        let token = match auth
+            .strip_prefix("Bearer ")
+            .or_else(|| auth.strip_prefix("bearer "))
+        {
             Some(t) => t,
             None => return Ok(deny("Authorization is not a Bearer token")),
         };
@@ -214,7 +228,9 @@ fn deny(reason: &str) -> Response<CheckResponse> {
 #[tokio::main(flavor = "multi_thread")]
 async fn main() -> Result<()> {
     tracing_subscriber::fmt()
-        .with_env_filter(EnvFilter::try_from_default_env().unwrap_or_else(|_| EnvFilter::new("info")))
+        .with_env_filter(
+            EnvFilter::try_from_default_env().unwrap_or_else(|_| EnvFilter::new("info")),
+        )
         .with_target(false)
         .json()
         .init();
