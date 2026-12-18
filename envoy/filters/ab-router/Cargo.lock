@@ -60,12 +60,13 @@ dependencies = [
 
 [[package]]
 name = "proxy-wasm"
-version = "0.2.5"
+version = "0.2.7"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "de8f6564bd52c2f4ff79fa5d1bd3bc10d8f822162af8d527e121e46703496aa0"
+checksum = "e6d526ffaaa94f284a5ce34412ae33f3a626be2ca4c60fc8b3719e24ffd43a40"
 dependencies = [
  "hashbrown",
  "log",
+ "version_check",
 ]
 
 [[package]]
@@ -147,6 +148,12 @@ name = "unicode-ident"
 version = "1.0.27"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "a2c754d6c33795a1c324727428e5a7dedb5b06195f9890bdbcba760d3e246563"
+
+[[package]]
+name = "version_check"
+version = "0.9.5"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "0b928f33d975fc6ad9f86c8f283853ad26bdd5b10b7f1542aa2fa15e2289105a"
 
 [[package]]
 name = "xxhash-rust"
